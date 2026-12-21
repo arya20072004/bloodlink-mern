@@ -1,6 +1,7 @@
 const express = require('express');
 const helmet = require('helmet');
 const { notFound, errorHandler } = require('./middleware/errorHandler');
+const authRoutes = require('./routes/authRoutes');
 
 // Builds the app without listening, so tests can import it directly.
 const app = express();
@@ -11,6 +12,8 @@ app.use(express.json({ limit: '20kb' }));
 app.get('/api/health', (req, res) => {
   res.json({ status: 'ok' });
 });
+
+app.use('/api/auth', authRoutes);
 
 app.use(notFound);
 app.use(errorHandler);
