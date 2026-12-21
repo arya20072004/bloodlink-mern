@@ -1,5 +1,7 @@
 const AppError = require('../utils/AppError');
 const { DonorProfile, Request } = require('../models');
+const { parseRequestText } = require('../services/aiParseService');
+const { emptyDraft } = require('../services/aiResponseValidator');
 const { findMatchingDonors, isMatch } = require('../services/matchingService');
 const { checkedBody } = require('../utils/rules');
 const {
@@ -50,6 +52,19 @@ async function serializeForOwner(request) {
         serializeResponder(profileByUser.get(donor.toString()), respondedAt)
       ),
   };
+}
+
+// Turns plain text into a draft for the hospital to review. Saves nothing. If the AI can't
+// help, this still succeeds, with an empty draft to fill in by hand.
+async function parseRequest(req, res) {
+  const draft = await parseRequestText(checkedBody(req).rawText);
+  res.json({
+    draft: draft || emptyDraft(),
+    parsedByAI: Boolean(draft),
+    message: draft
+      ? 'Please check these details before you submit.'
+      : 'We could not read your request automatically. Please fill in the details below.',
+  });
 }
 
 async function createRequest(req, res) {
@@ -127,6 +142,7 @@ async function updateStatus(req, res) {
 }
 
 module.exports = {
+  parseRequest,
   createRequest,
   getMyRequests,
   getRequest,

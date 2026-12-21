@@ -8,6 +8,8 @@ const REQUEST_STATUSES = Object.freeze(['open', 'fulfilled', 'cancelled']);
 
 const PHONE_PATTERN = /^\d{10}$/;
 
+const AREA_MAX_LENGTH = 100;
+
 const RAW_TEXT_MAX_LENGTH = 1000;
 
 const DUPLICATE_KEY = 11000; // MongoDB's code for breaking a unique index.
@@ -18,6 +20,7 @@ module.exports = {
   URGENCY_LEVELS,
   REQUEST_STATUSES,
   PHONE_PATTERN,
+  AREA_MAX_LENGTH,
   RAW_TEXT_MAX_LENGTH,
   DUPLICATE_KEY,
 };

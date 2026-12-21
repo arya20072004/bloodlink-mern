@@ -4,6 +4,7 @@ const auth = require('../middleware/auth');
 const requireRole = require('../middleware/requireRole');
 const validate = require('../middleware/validate');
 const {
+  parseRequest,
   createRequest,
   getMyRequests,
   getRequest,
@@ -12,10 +13,22 @@ const {
   updateStatus,
 } = require('../controllers/requestController');
 const { RAW_TEXT_MAX_LENGTH, URGENCY_LEVELS } = require('../utils/constants');
+const { parseZonedDateTime } = require('../utils/dates');
 const { idRule, bloodGroupRule, areaRule } = require('../utils/rules');
 
 const CLOSING_STATUSES = ['fulfilled', 'cancelled'];
-const TIME_ZONE_SUFFIX = /(Z|[+-]\d{2}:\d{2})$/;
+
+const parseRules = [
+  body('rawText')
+    .isString()
+    .withMessage('Describe what you need')
+    .bail()
+    .trim()
+    .notEmpty()
+    .withMessage('Describe what you need')
+    .isLength({ max: RAW_TEXT_MAX_LENGTH })
+    .withMessage(`Request text must be at most ${RAW_TEXT_MAX_LENGTH} characters`),
+];
 
 const createRules = [
   body('rawText')
@@ -38,17 +51,13 @@ const createRules = [
     .bail()
     .isIn(URGENCY_LEVELS)
     .withMessage(`Urgency must be one of: ${URGENCY_LEVELS.join(', ')}`),
-  // The time zone is required, so the server's own zone never changes the meaning.
   body('neededBy')
     .optional({ values: 'null' })
-    .isString()
+    // Check before converting: an invalid date converts to null, which counts as "not given".
+    .custom((value) => parseZonedDateTime(value) !== null)
     .withMessage('Needed by must be a date and time with a time zone')
     .bail()
-    .isISO8601({ strict: true })
-    .matches(TIME_ZONE_SUFFIX)
-    .withMessage('Needed by must be a date and time with a time zone')
-    .bail()
-    .customSanitizer((value) => new Date(value))
+    .customSanitizer(parseZonedDateTime)
     .custom((date) => date > new Date())
     .withMessage('Needed by must be in the future'),
   body('parsedByAI')
@@ -74,6 +83,7 @@ const router = express.Router();
 
 router.use(auth);
 
+router.post('/parse', hospitalOnly, validate(parseRules), parseRequest);
 router.post('/', hospitalOnly, validate(createRules), createRequest);
 router.get('/mine', hospitalOnly, getMyRequests); // Before /:id, which would also match it.
 router.get('/:id', validate([idRule()]), getRequest);
