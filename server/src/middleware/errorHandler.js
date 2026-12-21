@@ -1,4 +1,6 @@
+const mongoose = require('mongoose');
 const AppError = require('../utils/AppError');
+const { DUPLICATE_KEY } = require('../utils/constants');
 
 function notFound(req, res, next) {
   next(new AppError(404, 'Route not found'));
@@ -12,6 +14,26 @@ function toAppError(err) {
   }
   if (err.type === 'entity.too.large') {
     return new AppError(413, 'Request body is too large');
+  }
+  if (err instanceof mongoose.Error.ValidationError) {
+    const details = Object.values(err.errors).map((fieldError) => ({
+      field: fieldError.path,
+      // Cast messages describe database internals, so replace them.
+      message: fieldError.name === 'CastError' ? 'Invalid value' : fieldError.message,
+    }));
+    return new AppError(400, 'Some fields are missing or invalid', details);
+  }
+  if (err instanceof mongoose.Error.CastError) {
+    return new AppError(400, 'Some fields are missing or invalid', [
+      { field: err.path, message: 'Invalid value' },
+    ]);
+  }
+  if (err.code === DUPLICATE_KEY) {
+    return new AppError(409, 'This record already exists');
+  }
+  // Other bad requests that Express itself rejects, such as a malformed URL.
+  if (err.status >= 400 && err.status < 500) {
+    return new AppError(err.status, 'The request could not be read');
   }
   return null;
 }

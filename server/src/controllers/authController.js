@@ -3,10 +3,10 @@ const { matchedData } = require('express-validator');
 const AppError = require('../utils/AppError');
 const { signToken } = require('../utils/token');
 const { serializeUser } = require('../utils/serializers');
+const { DUPLICATE_KEY } = require('../utils/constants');
 const { User } = require('../models');
 
 const BCRYPT_COST = 10;
-const DUPLICATE_KEY = 11000;
 
 async function register(req, res) {
   const { name, email, password, role } = matchedData(req, { locations: ['body'] });

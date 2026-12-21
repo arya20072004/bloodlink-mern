@@ -9,4 +9,74 @@ function serializeUser(user) {
   };
 }
 
-module.exports = { serializeUser };
+// A donor's own profile, shown only to that donor.
+function serializeOwnProfile(profile) {
+  return {
+    bloodGroup: profile.bloodGroup,
+    area: profile.area,
+    city: profile.city || '',
+    phone: profile.phone,
+    lastDonationDate: profile.lastDonationDate
+      ? profile.lastDonationDate.toISOString().slice(0, 10)
+      : null,
+    available: profile.available,
+  };
+}
+
+function requestFields(request) {
+  return {
+    id: request._id.toString(),
+    bloodGroup: request.bloodGroup,
+    units: request.units,
+    area: request.area,
+    urgency: request.urgency,
+    neededBy: request.neededBy,
+    status: request.status,
+    createdAt: request.createdAt,
+  };
+}
+
+// What a donor sees. Leaves out the other responders and the hospital's original text.
+// Expects request.hospital to be populated with its name.
+function serializeRequestForDonor(request, donorId) {
+  return {
+    ...requestFields(request),
+    hospitalName: request.hospital ? request.hospital.name : null,
+    hasResponded: request.responders.some(({ donor }) => donor.equals(donorId)),
+  };
+}
+
+// What the owning hospital sees in its list of requests.
+function serializeRequestSummary(request) {
+  return {
+    ...requestFields(request),
+    rawText: request.rawText,
+    parsedByAI: request.parsedByAI,
+    responderCount: request.responders.length,
+  };
+}
+
+// A donor who could help, whether or not they have responded. Never add the phone number here.
+// Expects profile.user to be populated with its name.
+function serializeMatch(profile) {
+  return {
+    id: profile.user._id.toString(),
+    name: profile.user.name,
+    bloodGroup: profile.bloodGroup,
+    area: profile.area,
+  };
+}
+
+// A donor who responded. Only for the hospital that owns the request.
+function serializeResponder(profile, respondedAt) {
+  return { ...serializeMatch(profile), phone: profile.phone, respondedAt };
+}
+
+module.exports = {
+  serializeUser,
+  serializeOwnProfile,
+  serializeRequestForDonor,
+  serializeRequestSummary,
+  serializeMatch,
+  serializeResponder,
+};
