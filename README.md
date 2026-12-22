@@ -19,7 +19,7 @@ _Add screenshots to `docs/screenshots/` and they will appear here._
 
 1. A hospital types, for example, "need 2 units O negative near Kothrud by tonight".
 2. The server sends the text to Gemini and asks for strict JSON: blood group, units, area, urgency and deadline.
-3. The server checks every value itself. If Gemini fails, takes longer than 8 seconds, returns anything invalid, or no key is set, the hospital gets an empty form to fill in by hand instead.
+3. The server checks every value itself. If Gemini fails, takes longer than 8 seconds, returns an invalid value, or no key is set, the hospital gets an empty form to fill in by hand instead. The one exception is a deadline that is invalid or already past: only that field is left empty.
 4. The hospital checks or edits the details and submits them.
 5. The server saves the request and returns the matching donors.
 6. Matching donors see the request on their dashboard and click **I can donate**.
@@ -66,7 +66,7 @@ PLAN.md
 
 ### You will need
 
-- **Node.js 20.19 or later.** Mongoose 9 and Vite 8 require it.
+- **Node.js 20.19+ or 22.12+** (not 21, or 22.0 to 22.11). Mongoose 9 and Vite 8 require it.
 - **A MongoDB database**, such as a free MongoDB Atlas cluster.
 - **Optionally, a Gemini API key** from Google AI Studio. Without one, hospitals fill in the form by hand.
 
@@ -84,7 +84,7 @@ Copy `server/.env.example` to `server/.env` and fill it in. `.env` is ignored by
 | Setting | Required | What it is |
 |---|---|---|
 | `MONGODB_URI` | Yes | Connection string. Put the database name after `.net/`, for example `.../bloodlink?retryWrites=true`. URL-encode special characters in the password. |
-| `JWT_SECRET` | Yes | A long random value. Generate one with `node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"`. |
+| `JWT_SECRET` | Yes | A random value of at least 32 characters; the server refuses to start with a shorter one. Generate one with `node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"`. |
 | `JWT_EXPIRES_IN` | No | How long a login lasts. Default `1d`. |
 | `PORT` | No | API port. Default `5000`. The client expects 5000. |
 | `GEMINI_API_KEY` | No | Turns on AI parsing. |
@@ -112,7 +112,11 @@ npm --prefix server run seed
 
 This adds one hospital and seven donors with different blood groups, areas and donation dates, all with the password `bloodlink-demo`. The script prints the emails, which all end in `@seed.bloodlink.test`. Running it again replaces only those accounts and their data, and it refuses to run when `NODE_ENV` is `production`.
 
-To see matching at work, log in as `hospital@seed.bloodlink.test` and request A+ in Kothrud. Asha (O-), Rahul (A+) and Sneha (O+) match. Arjun (89 days since donating), Meera (B+), Vikram (unavailable) and Priya (Baner) do not.
+Only seed a database you use for development. The password above is public, so anyone who can reach an app using that database could log in as these accounts.
+
+To see matching at work, log in as `hospital@seed.bloodlink.test` and request AB+ in Kothrud, which every blood group can give to. Asha, Rahul and Sneha match. Each of the others fails a different rule: Arjun (89 days since donating) and Meera (30 days) are too soon, Vikram is marked unavailable, and Priya is in Baner. To see the blood group rule, request B- in Kothrud: only Asha (O-) matches.
+
+Donation dates are counted back from the day the script runs, so Arjun becomes eligible the next day. Run the seed again on the day of a demo.
 
 ## Tests
 
@@ -149,13 +153,14 @@ All responses are JSON. Errors look like `{ "error": { "message": "...", "detail
 | POST | `/api/requests` | Hospital | Create a request; returns it with the matching donors |
 | GET | `/api/requests/mine` | Hospital | Own requests, newest first |
 | GET | `/api/requests/:id` | Owner, or a donor who matches or has responded | One request; the owner also sees responders and their phone numbers |
-| GET | `/api/requests/:id/matches` | Owner | Eligible, compatible donors in the area, without phone numbers |
+| GET | `/api/requests/:id/matches` | Owner | Eligible, compatible donors in the area: names and areas only, without phone numbers or exact blood groups |
 | POST | `/api/requests/:id/respond` | Matching donor | "I can donate" |
 | PATCH | `/api/requests/:id/status` | Owner | `status`: `fulfilled` or `cancelled` |
 
 ## Known limitations
 
-- **Accounts are not verified.** Anyone can register as a hospital and see the names and areas of donors who match its requests. Phone numbers stay hidden until a donor responds.
+- **Accounts are not verified.** Anyone can register as a hospital and see the names and areas of donors who match its requests. A donor's phone number and exact blood group stay hidden until they respond.
+- **Registering with an email that already has an account says so** (status 409, as PLAN.md specifies), so someone could check whether an email is registered. Login gives the same answer, in about the same time, for an unknown email and a wrong password.
 - **Area matching is exact.** "Kothrud" and "Kothrud West" do not match, and nor do misspellings. The same-city fallback in PLAN.md is not built.
 - **No rate limiting** on login or AI parsing.
 - **The login token is kept in the browser's local storage**, so a script injection bug could expose it. The app does not render raw HTML, which reduces the risk.
@@ -167,6 +172,7 @@ All responses are JSON. Errors look like `{ "error": { "message": "...", "detail
 ## Troubleshooting
 
 - **"Missing required environment variables"**: `server/.env` is missing or a value is empty. After editing `.env`, stop the server with Ctrl+C and start it again; the watcher does not notice `.env` changes.
+- **"JWT_SECRET must be at least 32 characters long"**: generate a new value with the command in the table above, put it in `server/.env` and restart. Everyone will need to log in again.
 - **Authentication or timeout errors connecting to Atlas**: check the database user's password, URL-encoding, and that your IP address is allowed under Atlas **Network Access**.
 - **Registering fails with "Something went wrong" and Vite logs `ECONNRESET`**: the browser has too many cookies stored for `localhost` from other projects (Node rejects requests with over 16 KB of headers). Clear the site data for localhost (F12, then Application, then Clear site data), or use a private window.
 - **Hospitals always get the empty form**: look for a line starting `AI parse failed:` in the server terminal for the reason. No line at all means `GEMINI_API_KEY` is not set.

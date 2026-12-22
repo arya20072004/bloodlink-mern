@@ -8,6 +8,9 @@ if (process.env.NODE_ENV !== 'test') {
 
 const REQUIRED = ['MONGODB_URI', 'JWT_SECRET'];
 
+// Anyone who guesses the secret can sign their own tokens, so a short one is refused.
+const MIN_JWT_SECRET_LENGTH = 32;
+
 const env = {
   port: Number(process.env.PORT) || 5000,
   mongoUri: process.env.MONGODB_URI,
@@ -26,6 +29,12 @@ function assertRequiredEnv() {
         'Copy server/.env.example to server/.env and fill them in.'
     );
   }
+  if (process.env.JWT_SECRET.length < MIN_JWT_SECRET_LENGTH) {
+    throw new Error(
+      `JWT_SECRET must be at least ${MIN_JWT_SECRET_LENGTH} characters long. ` +
+        'Generate one with: node -e "console.log(require(\'crypto\').randomBytes(48).toString(\'hex\'))"'
+    );
+  }
 }
 
-module.exports = { env, assertRequiredEnv };
+module.exports = { env, assertRequiredEnv, MIN_JWT_SECRET_LENGTH };

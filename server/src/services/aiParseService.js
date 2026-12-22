@@ -65,7 +65,9 @@ async function parseRequestText(text, now = new Date()) {
     if (!draft) console.warn('AI parse: the reply had no usable details');
     return draft;
   } catch (err) {
-    console.warn(`AI parse failed: ${err.message}`);
+    // A JSON error message can quote part of the reply, which may repeat patient details, so log only its kind.
+    const reason = err instanceof SyntaxError ? 'the reply was not valid JSON' : err.message;
+    console.warn(`AI parse failed: ${reason}`);
     return null;
   }
 }

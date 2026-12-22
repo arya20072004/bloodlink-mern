@@ -1,3 +1,4 @@
+const bcrypt = require('bcrypt');
 const express = require('express');
 const jwt = require('jsonwebtoken');
 const request = require('supertest');
@@ -74,6 +75,18 @@ describe('register, login and me', () => {
     expect(wrongPassword.status).toBe(401);
     expect(unknownEmail.status).toBe(401);
     expect(unknownEmail.body).toEqual(wrongPassword.body);
+  });
+
+  test('still checks a password for an unknown email, so timing does not reveal accounts', async () => {
+    const compare = jest.spyOn(bcrypt, 'compare');
+    try {
+      const res = await login({ email: 'nobody@example.com', password: hospital.password });
+
+      expect(res.status).toBe(401);
+      expect(compare).toHaveBeenCalledTimes(1);
+    } finally {
+      compare.mockRestore();
+    }
   });
 });
 

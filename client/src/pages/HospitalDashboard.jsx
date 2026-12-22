@@ -14,7 +14,9 @@ const EMPTY_DRAFT = { bloodGroup: null, units: null, area: null, urgency: null, 
 function NewRequest() {
   const navigate = useNavigate();
   const [rawText, setRawText] = useState('');
-  const [review, setReview] = useState(null); // { draft, parsedByAI, message, id }
+  // { draft, parsedByAI, message, rawText, id }. rawText is the text as it was when the form was
+  // filled in, so editing the box afterwards can't save text the AI never read.
+  const [review, setReview] = useState(null);
   const [error, setError] = useState(null);
   const [parsing, setParsing] = useState(false);
 
@@ -22,9 +24,10 @@ function NewRequest() {
     event.preventDefault();
     setParsing(true);
     setError(null);
+    const text = rawText.trim();
     try {
-      const result = await requests.parse(rawText);
-      setReview({ ...result, id: Date.now() });
+      const result = await requests.parse(text);
+      setReview({ ...result, rawText: text, id: Date.now() });
     } catch (err) {
       setError(describeError(err));
     } finally {
@@ -33,7 +36,7 @@ function NewRequest() {
   }
 
   const fillInByHand = () =>
-    setReview({ draft: EMPTY_DRAFT, parsedByAI: false, message: null, id: Date.now() });
+    setReview({ draft: EMPTY_DRAFT, parsedByAI: false, message: null, rawText: rawText.trim(), id: Date.now() });
 
   return (
     <section className="card">
@@ -73,7 +76,7 @@ function NewRequest() {
           <RequestForm
             key={review.id}
             draft={review.draft}
-            rawText={rawText.trim()}
+            rawText={review.rawText}
             parsedByAI={review.parsedByAI}
             onCreated={({ request }) => navigate(`/requests/${request.id}`)}
           />

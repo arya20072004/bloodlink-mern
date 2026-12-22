@@ -56,20 +56,25 @@ function serializeRequestSummary(request) {
   };
 }
 
-// A donor who could help, whether or not they have responded. Never add the phone number here.
-// Expects profile.user to be populated with its name.
+// A donor who could help, whether or not they have responded. Name and area only: never add the
+// phone number or the exact blood group, which any hospital could otherwise collect for an area
+// by posting an AB+ request. Expects profile.user to be populated with its name.
 function serializeMatch(profile) {
   return {
     id: profile.user._id.toString(),
     name: profile.user.name,
-    bloodGroup: profile.bloodGroup,
     area: profile.area,
   };
 }
 
-// A donor who responded. Only for the hospital that owns the request.
+// A donor who responded, and so chose to share their details. Only for the hospital that owns the request.
 function serializeResponder(profile, respondedAt) {
-  return { ...serializeMatch(profile), phone: profile.phone, respondedAt };
+  return {
+    ...serializeMatch(profile),
+    bloodGroup: profile.bloodGroup,
+    phone: profile.phone,
+    respondedAt,
+  };
 }
 
 module.exports = {

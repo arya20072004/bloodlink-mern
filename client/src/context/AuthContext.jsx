@@ -17,7 +17,9 @@ export function AuthProvider({ children }) {
     auth
       .me()
       .then((data) => active && setUser(data.user))
-      .catch(() => clearToken())
+      // A real 401 already cleared the token in the client. Keep it after a network error or a
+      // 500, e.g. while the server restarts, so reloading later signs the user back in.
+      .catch(() => {})
       .finally(() => active && setChecking(false));
     return () => {
       active = false;

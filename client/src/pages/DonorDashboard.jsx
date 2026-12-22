@@ -7,7 +7,7 @@ import { ErrorMessage, Loading, Notice } from '../components/Feedback';
 import { formatDateTime } from '../constants';
 import useLoad from '../hooks/useLoad';
 
-function MatchingRequest({ request, onResponded }) {
+function MatchingRequest({ request, onResponded, onStale }) {
   const [error, setError] = useState(null);
   const [sending, setSending] = useState(false);
 
@@ -20,6 +20,8 @@ function MatchingRequest({ request, onResponded }) {
     } catch (err) {
       setError(describeError(err));
       setSending(false);
+      // 409: the request closed, or this donor already responded, since the list loaded.
+      if (err.response?.status === 409) onStale();
     }
   }
 
@@ -76,7 +78,7 @@ function MatchingRequests({ version, children }) {
       {data?.requests.length > 0 && (
         <ul className="list">
           {data.requests.map((request) => (
-            <MatchingRequest key={request.id} request={request} onResponded={markResponded} />
+            <MatchingRequest key={request.id} request={request} onResponded={markResponded} onStale={reload} />
           ))}
         </ul>
       )}

@@ -59,6 +59,13 @@ test.each([
   expect(warn.mock.calls[0][0]).not.toContain('Kothrud');
 });
 
+test('does not log any part of a reply that is not valid JSON', async () => {
+  mockGenerateContent.mockResolvedValue({ text: '{"area": "Kothrud", "units": ' });
+
+  expect(await parseRequestText(TEXT, NOW)).toBeNull();
+  expect(warn).toHaveBeenCalledWith('AI parse failed: the reply was not valid JSON');
+});
+
 test('gives up when Gemini takes too long', async () => {
   env.aiTimeoutMs = 50;
   mockGenerateContent.mockReturnValue(new Promise(() => {})); // Never answers.

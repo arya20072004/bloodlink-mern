@@ -20,4 +20,12 @@ describe('assertRequiredEnv', () => {
 
     expect(() => assertRequiredEnv()).toThrow(/MONGODB_URI, JWT_SECRET/);
   });
+
+  test('refuses a JWT secret shorter than 32 characters', () => {
+    process.env.JWT_SECRET = 'a'.repeat(31);
+    expect(() => assertRequiredEnv()).toThrow(/at least 32 characters/);
+
+    process.env.JWT_SECRET = 'a'.repeat(32);
+    expect(() => assertRequiredEnv()).not.toThrow();
+  });
 });

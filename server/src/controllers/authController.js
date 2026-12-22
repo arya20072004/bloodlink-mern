@@ -1,6 +1,6 @@
 const { matchedData } = require('express-validator');
 const AppError = require('../utils/AppError');
-const { hashPassword, checkPassword } = require('../utils/password');
+const { hashPassword, checkPasswordOrDummy } = require('../utils/password');
 const { signToken } = require('../utils/token');
 const { serializeUser } = require('../utils/serializers');
 const { DUPLICATE_KEY } = require('../utils/constants');
@@ -28,8 +28,9 @@ async function login(req, res) {
   const { email, password } = matchedData(req, { locations: ['body'] });
   const user = await User.findOne({ email }).select('+passwordHash');
 
-  // The same message for both cases, so it doesn't reveal which emails have accounts.
-  if (!user || !(await checkPassword(password, user.passwordHash))) {
+  // The same message and the same bcrypt work for both cases, so neither the reply nor its timing
+  // reveals which emails have accounts.
+  if (!(await checkPasswordOrDummy(password, user?.passwordHash))) {
     throw new AppError(401, 'Incorrect email or password');
   }
 

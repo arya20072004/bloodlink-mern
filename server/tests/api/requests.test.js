@@ -46,10 +46,10 @@ test('the full flow: create, match, respond, see the phone number, fulfil', asyn
   await signUpDonor({ bloodGroup: 'B+' });
   await signUpDonor({ lastDonationDate: daysAgo(10) });
 
-  // Creating the request returns the matching donor, without a phone number.
+  // Creating the request returns the matching donor's name and area, without a phone number or exact blood group.
   const created = await hospital.post('/requests').send(requestBody());
   const { id } = created.body.request;
-  const expectedMatch = { id: donor.id, name: 'Asha', bloodGroup: 'O-', area: 'kothrud' };
+  const expectedMatch = { id: donor.id, name: 'Asha', area: 'kothrud' };
   expect(created.status).toBe(201);
   expect(created.body.request).toMatchObject({ status: 'open', area: 'kothrud', parsedByAI: true });
   expect(created.body.matches).toEqual([expectedMatch]);
@@ -62,10 +62,10 @@ test('the full flow: create, match, respond, see the phone number, fulfil', asyn
   expect(responded.body.request).toMatchObject({ hasResponded: true, hospitalName: 'City Hospital' });
   expect(responded.body.request).not.toHaveProperty('responders');
 
-  // Only now does the hospital see the phone number.
+  // Only now does the hospital see the phone number and blood group.
   const detail = await hospital.get(`/requests/${id}`);
   expect(detail.body.request.responders).toEqual([
-    { ...expectedMatch, phone: PHONE, respondedAt: expect.any(String) },
+    { ...expectedMatch, bloodGroup: 'O-', phone: PHONE, respondedAt: expect.any(String) },
   ]);
 
   const closed = await hospital.patch(`/requests/${id}/status`).send({ status: 'fulfilled' });
@@ -101,6 +101,22 @@ describe('responding', () => {
     await hospital.patch(`/requests/${id}/status`).send({ status: 'cancelled' });
 
     expect((await donor.post(`/requests/${id}/respond`)).status).toBe(409);
+  });
+
+  test('a matching donor and a responder can still see that a request was closed', async () => {
+    const hospital = await signUp('hospital');
+    const responder = await signUpDonor();
+    const matching = await signUpDonor();
+    const { id } = await createRequest(hospital);
+    await responder.post(`/requests/${id}/respond`);
+    await hospital.patch(`/requests/${id}/status`).send({ status: 'cancelled' });
+
+    for (const donor of [responder, matching]) {
+      const res = await donor.get(`/requests/${id}`);
+      expect(res.status).toBe(200);
+      expect(res.body.request.status).toBe('cancelled');
+      expect(res.body.request).not.toHaveProperty('responders');
+    }
   });
 
   test('is refused for a donor who does not match or has no profile', async () => {
@@ -172,6 +188,7 @@ describe('validation and status', () => {
     ['urgency', 'whenever'],
     ['neededBy', '2020-01-01T10:00:00Z'],
     ['neededBy', '2099-01-01T10:00:00'],
+    ['neededBy', '2099-02-30T10:00:00Z'],
     ['rawText', 'a'.repeat(1001)],
   ])('create rejects %s "%s"', async (field, value) => {
     const hospital = await signUp('hospital');

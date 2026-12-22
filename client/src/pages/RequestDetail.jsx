@@ -13,7 +13,7 @@ const loadRequest = (id) =>
     matches: found.matches,
   }));
 
-function StatusActions({ request, onChanged }) {
+function StatusActions({ request, onChanged, onStale }) {
   const [error, setError] = useState(null);
   const [saving, setSaving] = useState(false);
 
@@ -25,6 +25,8 @@ function StatusActions({ request, onChanged }) {
       onChanged((await requests.setStatus(request.id, status)).request);
     } catch (err) {
       setError(describeError(err));
+      // 409: the request was closed elsewhere, e.g. in another tab, so show its current state.
+      if (err.response?.status === 409) onStale();
     } finally {
       setSaving(false);
     }
@@ -94,7 +96,7 @@ function Matches({ matches, responders }) {
           <div className="list-item-body">
             <h3>{donor.name}</h3>
             <p className="muted">
-              {donor.bloodGroup} · <span className="capitalize">{donor.area}</span>
+              <span className="capitalize">{donor.area}</span>
             </p>
           </div>
           <div className="list-item-side">
@@ -161,7 +163,13 @@ export default function RequestDetail() {
             </>
           )}
         </dl>
-        {isOpen && <StatusActions request={request} onChanged={(updated) => setData({ ...data, request: updated })} />}
+        {isOpen && (
+          <StatusActions
+            request={request}
+            onChanged={(updated) => setData({ ...data, request: updated })}
+            onStale={reload}
+          />
+        )}
         {!isOpen && <Notice>This request is {request.status} and can no longer change.</Notice>}
       </section>
 

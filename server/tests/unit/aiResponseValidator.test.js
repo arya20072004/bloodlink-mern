@@ -40,12 +40,28 @@ describe('validateAiDraft', () => {
     ['area', '  '],
     ['area', 'a'.repeat(101)],
     ['urgency', 'urgent'],
-    ['neededBy', 'tonight'],
-    ['neededBy', '2026-12-21T23:59:00'],
-    ['neededBy', '2027-02-30T10:00:00Z'],
-    ['neededBy', '2026-12-20T10:00:00Z'],
   ])('rejects the whole reply when %s is %p', (field, value) => {
     expect(validateAiDraft(reply({ [field]: value }), NOW)).toBeNull();
+  });
+
+  test.each([
+    ['not a date', 'tonight'],
+    ['without a time zone', '2026-12-21T23:59:00'],
+    ['an impossible date', '2027-02-30T10:00:00Z'],
+    ['in the past', '2026-12-20T10:00:00Z'],
+    ['not a string', 1767000000000],
+  ])('drops a deadline that is %s and keeps the other details', (_, value) => {
+    expect(validateAiDraft(reply({ neededBy: value }), NOW)).toEqual({
+      bloodGroup: 'O-',
+      units: 2,
+      area: 'Kothrud',
+      urgency: 'high',
+      neededBy: null,
+    });
+  });
+
+  test('rejects a reply whose only detail is a bad deadline', () => {
+    expect(validateAiDraft({ neededBy: 'tonight' }, NOW)).toBeNull();
   });
 
   test.each([[null], ['text'], [[reply()]], [{}], [{ units: null }]])(
