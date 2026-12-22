@@ -1,11 +1,27 @@
 const mongoose = require('mongoose');
-const { Request } = require('../../src/models');
+const request = require('supertest');
+const app = require('../../src/app');
+const { Request, User } = require('../../src/models');
 const { useTestDb } = require('../setup/testDb');
-const { signUp, signUpDonor, daysAgo } = require('../setup/apiHelpers');
+const { signUp, signUpDonor, profileBody, daysAgo } = require('../setup/apiHelpers');
 
 useTestDb();
 
 const PHONE = '9123456780';
+const OTHER_PHONE = '9000000001';
+// Everything a donor may see of a request, and nothing else.
+const DONOR_VIEW_KEYS = [
+  'area',
+  'bloodGroup',
+  'createdAt',
+  'hasResponded',
+  'hospitalName',
+  'id',
+  'neededBy',
+  'status',
+  'units',
+  'urgency',
+];
 
 const requestBody = (overrides = {}) => ({
   rawText: 'need 2 units A positive near Kothrud by tonight',
@@ -189,5 +205,144 @@ describe('validation and status', () => {
     expect((await setStatus('fulfilled')).status).toBe(200);
     expect((await setStatus('cancelled')).status).toBe(409);
     expect((await setStatus('open')).status).toBe(400);
+  });
+});
+
+describe('gaps found in review', () => {
+  test('matches donor and request areas regardless of case and spaces', async () => {
+    const hospital = await signUp('hospital');
+    const donor = await signUpDonor({ area: 'KOTHRUD' });
+
+    const created = await hospital.post('/requests').send(requestBody({ area: '  kOtHrUd ' }));
+
+    expect(created.status).toBe(201);
+    expect(created.body.matches.map(({ id }) => id)).toEqual([donor.id]);
+    expect((await donor.post(`/requests/${created.body.request.id}/respond`)).status).toBe(200);
+  });
+
+  test('a donor who responded keeps access after they stop matching, and cannot respond again', async () => {
+    const donor = await signUpDonor();
+    const { id } = await createRequest(await signUp('hospital'));
+    expect((await donor.post(`/requests/${id}/respond`)).status).toBe(200);
+
+    // Donating today makes them ineligible for the next 90 days.
+    const updated = await donor.put('/donors/me').send(profileBody({ lastDonationDate: daysAgo(0) }));
+    expect(updated.body.eligibility.eligible).toBe(false);
+
+    const view = await donor.get(`/requests/${id}`);
+    expect(view.status).toBe(200);
+    expect(view.body.request.hasResponded).toBe(true);
+    expect((await donor.post(`/requests/${id}/respond`)).status).toBe(409);
+  });
+
+  test('a donor sees exactly the donor fields, never other responders or hospital-only fields', async () => {
+    const first = await signUpDonor();
+    const second = await signUpDonor();
+    const { id } = await createRequest(await signUp('hospital'));
+
+    const responded = await first.post(`/requests/${id}/respond`);
+    const view = await second.get(`/requests/${id}`);
+    const listed = await second.get('/donors/me/requests');
+
+    expect(Object.keys(responded.body.request).sort()).toEqual(DONOR_VIEW_KEYS);
+    expect(view.status).toBe(200);
+    expect(Object.keys(view.body.request).sort()).toEqual(DONOR_VIEW_KEYS);
+    expect(view.body.request.hasResponded).toBe(false);
+    expect(Object.keys(listed.body.requests[0]).sort()).toEqual(DONOR_VIEW_KEYS);
+  });
+
+  test('the hospital sees the phone number of responders only, in every response', async () => {
+    const hospital = await signUp('hospital');
+    const responder = await signUpDonor({ phone: PHONE });
+    const silent = await signUpDonor({ phone: OTHER_PHONE });
+    const { id } = await createRequest(hospital);
+    await responder.post(`/requests/${id}/respond`);
+
+    const detail = await hospital.get(`/requests/${id}`);
+    const matches = await hospital.get(`/requests/${id}/matches`);
+    const mine = await hospital.get('/requests/mine');
+    const closed = await hospital.patch(`/requests/${id}/status`).send({ status: 'fulfilled' });
+
+    expect(detail.body.request.responders).toEqual([
+      expect.objectContaining({ id: responder.id, phone: PHONE }),
+    ]);
+    expect(matches.body.matches.map((match) => match.id)).toEqual([responder.id, silent.id]);
+    expect(matches.body.matches.every((match) => !('phone' in match))).toBe(true);
+    expect(closed.body.request.responders).toEqual(detail.body.request.responders);
+    for (const res of [detail, matches, mine, closed]) {
+      expect(JSON.stringify(res.body)).not.toContain(OTHER_PHONE);
+    }
+    expect(JSON.stringify(mine.body)).not.toContain(PHONE);
+  });
+
+  test('two status changes at the same moment: only one is applied', async () => {
+    const hospital = await signUp('hospital');
+    const { id } = await createRequest(hospital);
+
+    const results = await Promise.all([
+      hospital.patch(`/requests/${id}/status`).send({ status: 'fulfilled' }),
+      hospital.patch(`/requests/${id}/status`).send({ status: 'cancelled' }),
+    ]);
+
+    expect(results.map(({ status }) => status).sort()).toEqual([200, 409]);
+    const winner = results.find(({ status }) => status === 200).body.request.status;
+    expect((await Request.findById(id)).status).toBe(winner);
+  });
+
+  test('an unknown request is 404 on every route that takes an id', async () => {
+    const hospital = await signUp('hospital');
+    const donor = await signUpDonor();
+    const id = new mongoose.Types.ObjectId();
+
+    expect((await hospital.get(`/requests/${id}/matches`)).status).toBe(404);
+    expect((await hospital.patch(`/requests/${id}/status`).send({ status: 'fulfilled' })).status).toBe(404);
+    expect((await donor.post(`/requests/${id}/respond`)).status).toBe(404);
+  });
+
+  test('every request route needs a login', async () => {
+    const id = new mongoose.Types.ObjectId();
+    const calls = [
+      request(app).post('/api/requests/parse').send({ rawText: 'need blood' }),
+      request(app).post('/api/requests').send(requestBody()),
+      request(app).get('/api/requests/mine'),
+      request(app).get(`/api/requests/${id}`),
+      request(app).get(`/api/requests/${id}/matches`),
+      request(app).post(`/api/requests/${id}/respond`),
+      request(app).patch(`/api/requests/${id}/status`).send({ status: 'fulfilled' }),
+    ];
+
+    for (const res of await Promise.all(calls)) {
+      expect(res.status).toBe(401);
+    }
+  });
+
+  test('a hand-filled request without text, deadline or AI flag, with units as text, is accepted', async () => {
+    const hospital = await signUp('hospital');
+
+    const res = await hospital
+      .post('/requests')
+      .send({ bloodGroup: 'A+', units: '2', area: 'Kothrud', urgency: 'medium', neededBy: null });
+
+    expect(res.status).toBe(201);
+    expect(res.body.request).toMatchObject({ units: 2, rawText: '', parsedByAI: false, neededBy: null });
+  });
+
+  test('a donor whose account was deleted is left out of matches and responders without errors', async () => {
+    const hospital = await signUp('hospital');
+    const kept = await signUpDonor();
+    const deleted = await signUpDonor();
+    const { id } = await createRequest(hospital);
+    await kept.post(`/requests/${id}/respond`);
+    await deleted.post(`/requests/${id}/respond`);
+    await User.deleteOne({ _id: deleted.id });
+
+    const matches = await hospital.get(`/requests/${id}/matches`);
+    const detail = await hospital.get(`/requests/${id}`);
+
+    expect(matches.status).toBe(200);
+    expect(matches.body.matches.map((match) => match.id)).toEqual([kept.id]);
+    expect(detail.status).toBe(200);
+    expect(detail.body.request.responders.map((responder) => responder.id)).toEqual([kept.id]);
+    expect(detail.body.request.responderCount).toBe(1);
   });
 });

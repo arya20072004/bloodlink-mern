@@ -13,6 +13,7 @@ useTestDb();
 const rawText = 'need 2 units O negative near Kothrud by tonight';
 const neededBy = new Date(Date.now() + 6 * 60 * 60 * 1000).toISOString();
 const details = { bloodGroup: 'O-', units: 2, area: 'Kothrud', urgency: 'high', neededBy };
+const originalTimeout = env.aiTimeoutMs;
 const emptyDraft = { bloodGroup: null, units: null, area: null, urgency: null, neededBy: null };
 
 beforeEach(() => {
@@ -22,6 +23,7 @@ beforeEach(() => {
 
 afterEach(() => {
   env.geminiApiKey = '';
+  env.aiTimeoutMs = originalTimeout;
 });
 
 test('returns a draft that can be submitted as it is, and saves nothing itself', async () => {
@@ -85,4 +87,23 @@ test('is for hospitals only', async () => {
 
   expect((await donor.post('/requests/parse').send({ rawText })).status).toBe(403);
   expect(mockGenerateContent).not.toHaveBeenCalled();
+});
+
+describe('fallback through the route', () => {
+  test.each([
+    ['a reply that is not JSON', () => Promise.resolve({ text: 'Sorry, I cannot help.' })],
+    ['a reply with an invalid value', () => Promise.resolve({ text: JSON.stringify({ ...details, units: 0 }) })],
+    ['a timeout', () => new Promise(() => {})],
+  ])('%s gives an empty draft with 200', async (_, answer) => {
+    const hospital = await signUp('hospital');
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+    env.aiTimeoutMs = 100;
+    mockGenerateContent.mockImplementation(answer);
+
+    const res = await hospital.post('/requests/parse').send({ rawText });
+
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({ draft: emptyDraft, parsedByAI: false, message: expect.any(String) });
+    warn.mockRestore();
+  });
 });

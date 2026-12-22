@@ -44,14 +44,14 @@ async function serializeForOwner(request) {
     profiles.filter(({ user }) => user).map((profile) => [profile.user.id, profile])
   );
 
-  return {
-    ...serializeRequestSummary(request),
-    responders: request.responders
-      .filter(({ donor }) => profileByUser.has(donor.toString()))
-      .map(({ donor, respondedAt }) =>
-        serializeResponder(profileByUser.get(donor.toString()), respondedAt)
-      ),
-  };
+  // Skips responders whose account has since been deleted, and counts only those shown.
+  const responders = request.responders
+    .filter(({ donor }) => profileByUser.has(donor.toString()))
+    .map(({ donor, respondedAt }) =>
+      serializeResponder(profileByUser.get(donor.toString()), respondedAt)
+    );
+
+  return { ...serializeRequestSummary(request), responderCount: responders.length, responders };
 }
 
 // Turns plain text into a draft for the hospital to review. Saves nothing. If the AI can't

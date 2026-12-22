@@ -93,6 +93,20 @@ describe('matching', () => {
     expect(found.map(({ id }) => id)).toEqual([match.id]);
   });
 
+  test('the database query also changes day at midnight in India', async () => {
+    const request = await createRequest();
+    const donor = await createDonor({ lastDonationDate: DAYS_AGO_89 });
+    const lateEvening = new Date('2026-12-21T18:29:00Z'); // 23:59 in India
+    const justAfterMidnight = new Date('2026-12-21T18:31:00Z'); // 00:01 the next day in India
+
+    expect(await findMatchingDonors(request, lateEvening)).toEqual([]);
+    expect((await findMatchingDonors(request, justAfterMidnight)).map(({ id }) => id)).toEqual([
+      donor.id,
+    ]);
+    expect(isMatch(donor, request, lateEvening)).toBe(false);
+    expect(isMatch(donor, request, justAfterMidnight)).toBe(true);
+  });
+
   test('offers no requests to a donor who is not eligible yet', async () => {
     const donor = await createDonor({ lastDonationDate: DAYS_AGO_89 });
     await createRequest();
