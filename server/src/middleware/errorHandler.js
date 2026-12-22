@@ -2,6 +2,21 @@ const mongoose = require('mongoose');
 const AppError = require('../utils/AppError');
 const { DUPLICATE_KEY } = require('../utils/constants');
 
+// Errors that mean the database can't be reached at all, e.g. Atlas blocking a changed IP address.
+const DATABASE_UNREACHABLE = new Set([
+  'MongooseServerSelectionError',
+  'MongoServerSelectionError',
+  'MongoNetworkError',
+  'MongoNetworkTimeoutError',
+  'MongoNotConnectedError',
+  'MongoTopologyClosedError',
+]);
+
+const isDatabaseUnreachable = (err) =>
+  DATABASE_UNREACHABLE.has(err.name) ||
+  // Mongoose holds queries while disconnected and gives up after bufferTimeoutMS (10 seconds).
+  (err instanceof mongoose.Error && /buffering timed out/.test(err.message));
+
 function notFound(req, res, next) {
   next(new AppError(404, 'Route not found'));
 }
@@ -42,6 +57,14 @@ function toAppError(err) {
 // eslint-disable-next-line no-unused-vars
 function errorHandler(err, req, res, next) {
   if (res.headersSent) return next(err);
+
+  if (isDatabaseUnreachable(err)) {
+    // Logged so the terminal shows the real cause; the client only learns the database is down.
+    console.error(`Database unreachable: ${err.name}: ${err.message}`);
+    return res.status(503).json({
+      error: { message: "Can't reach the database right now. Please try again in a moment.", details: [] },
+    });
+  }
 
   const known = toAppError(err);
   if (!known) console.error(err);

@@ -147,7 +147,7 @@ To check the client compiles: `npm --prefix client run build`.
 
 ## API
 
-All responses are JSON. Errors look like `{ "error": { "message": "...", "details": [{ "field": "...", "message": "..." }] } }`, with status 400, 401, 403, 404, 409 or 500. Routes other than register, login and health need an `Authorization: Bearer <token>` header.
+All responses are JSON. Errors look like `{ "error": { "message": "...", "details": [{ "field": "...", "message": "..." }] } }`, with status 400, 401, 403, 404, 409, 500, or 503 when the database can't be reached. Routes other than register, login and health need an `Authorization: Bearer <token>` header.
 
 | Method | Path | Who | What |
 |---|---|---|---|
@@ -183,6 +183,7 @@ All responses are JSON. Errors look like `{ "error": { "message": "...", "detail
 - **"Missing required environment variables"**: `server/.env` is missing or a value is empty. After editing `.env`, stop the server with Ctrl+C and start it again; the watcher does not notice `.env` changes.
 - **"JWT_SECRET must be at least 32 characters long"**: generate a new value with the command in the table above, put it in `server/.env` and restart. Everyone will need to log in again.
 - **Authentication or timeout errors connecting to Atlas**: check the database user's password, URL-encoding, and that your IP address is allowed under Atlas **Network Access**.
+- **"Can't reach the database right now"** after about 10 seconds, while the server was working earlier: it has lost its connection to Atlas, usually because your network and public IP address changed. Add your current IP under Atlas **Network Access**, check the cluster isn't paused, and restart the server. The terminal shows the underlying error on a line starting `Database unreachable:`.
 - **Registering fails with "Something went wrong" and Vite logs `ECONNRESET`**: the browser has too many cookies stored for `localhost` from other projects (Node rejects requests with over 16 KB of headers). Clear the site data for localhost (F12, then Application, then Clear site data), or use a private window.
 - **Hospitals always get the empty form**: look for a line starting `AI parse failed:` in the server terminal for the reason. No line at all means `GEMINI_API_KEY` is not set.
 

@@ -61,6 +61,52 @@ describe('error handler', () => {
   });
 });
 
+describe('database unreachable', () => {
+  const UNREACHABLE = {
+    message: "Can't reach the database right now. Please try again in a moment.",
+    details: [],
+  };
+  let log;
+
+  beforeEach(() => {
+    log = jest.spyOn(console, 'error').mockImplementation(() => {});
+  });
+  afterEach(() => log.mockRestore());
+
+  test('a query that times out waiting for a connection becomes 503', async () => {
+    // A connection that never opens, like the server after Atlas stops accepting it.
+    const offline = mongoose.createConnection();
+    const Thing = offline.model('Thing', new mongoose.Schema({ name: String }, { bufferTimeoutMS: 50 }));
+    try {
+      const res = await responseTo(() => Thing.findOne({ name: 'x' }));
+
+      expect(res.status).toBe(503);
+      expect(res.body.error).toEqual(UNREACHABLE);
+      expect(log.mock.calls[0][0]).toMatch(/^Database unreachable: MongooseError: .*buffering timed out/);
+    } finally {
+      await offline.close();
+    }
+  });
+
+  test('a server that cannot be reached becomes 503', async () => {
+    const res = await responseTo(() =>
+      mongoose.createConnection('mongodb://127.0.0.1:1/none', { serverSelectionTimeoutMS: 200 }).asPromise()
+    );
+
+    expect(res.status).toBe(503);
+    expect(res.body.error).toEqual(UNREACHABLE);
+    expect(log.mock.calls[0][0]).toMatch(/^Database unreachable: MongooseServerSelectionError/);
+  });
+
+  test('other Mongoose errors are not mistaken for it', async () => {
+    const res = await responseTo(() => {
+      throw new mongoose.Error('something else went wrong');
+    });
+
+    expect(res.status).toBe(500);
+  });
+});
+
 describe('id validation', () => {
   const app = express();
   app.get('/:id', validate([idRule()]), (req, res) => res.json({ ok: true }));
