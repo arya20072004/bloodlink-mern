@@ -1,0 +1,542 @@
+:root {
+  --red: #b3261e;
+  --red-dark: #8c1d18;
+  --red-tint: #fbeceb;
+  --text: #1f1f1f;
+  --muted: #5f5f5f;
+  --border: #e0dcdc;
+  --surface: #ffffff;
+  --background: #f6f4f4;
+  --green: #1e6b34;
+  --amber: #8a5a00;
+  --radius: 10px;
+  --gap: 1rem;
+  --content-width: 960px;
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  color: var(--text);
+  background: var(--background);
+  line-height: 1.5;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  /* Long words, emails and pasted text wrap instead of widening the page. */
+  overflow-wrap: anywhere;
+}
+
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+
+h1 {
+  font-size: 1.6rem;
+  line-height: 1.2;
+}
+
+h2 {
+  font-size: 1.25rem;
+  line-height: 1.3;
+}
+
+h3 {
+  font-size: 1rem;
+  line-height: 1.4;
+}
+
+a {
+  color: var(--red);
+}
+
+/* ---------- Page frame ---------- */
+
+.site-header {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+
+/* Shares the content's width and padding, so the header lines up with the cards below. */
+.site-header-inner,
+.page {
+  max-width: var(--content-width);
+  margin: 0 auto;
+  padding-left: 1.25rem;
+  padding-right: 1.25rem;
+}
+
+.site-header-inner {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 64px;
+  padding-top: 0.5rem;
+  padding-bottom: 0.5rem;
+}
+
+.brand {
+  font-size: 1.25rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.site-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.75rem;
+  align-items: center;
+  min-width: 0;
+}
+
+.page {
+  display: grid;
+  gap: 1.25rem;
+  padding-top: 1.5rem;
+  padding-bottom: 3rem;
+}
+
+.page > * {
+  min-width: 0;
+}
+
+.back-link {
+  justify-self: start;
+  text-decoration: none;
+  font-weight: 600;
+}
+
+/* ---------- Cards and headers ---------- */
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1.5rem;
+  display: grid;
+  gap: var(--gap);
+  min-width: 0;
+}
+
+.narrow {
+  max-width: 440px;
+  width: 100%;
+  margin: 1.5rem auto 0;
+}
+
+/* A heading with badges or a button on the right. */
+.section-header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.badge-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  align-items: center;
+}
+
+.divider {
+  border: 0;
+  border-top: 1px solid var(--border);
+  margin: 0.25rem 0;
+  width: 100%;
+}
+
+/* ---------- Forms ---------- */
+
+form {
+  display: grid;
+  gap: var(--gap);
+}
+
+label {
+  display: grid;
+  align-content: start;
+  gap: 0.35rem;
+  font-weight: 600;
+  min-width: 0;
+}
+
+.form-grid {
+  display: grid;
+  gap: var(--gap);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+}
+
+.form-grid.three {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.span-2 {
+  grid-column: span 2;
+}
+
+/* Puts a checkbox on the same line as the inputs beside it. */
+.checkbox-cell {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 600;
+  min-height: 44px;
+  margin-top: calc(1.5em + 0.35rem);
+}
+
+.choice {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  font-weight: 400;
+}
+
+fieldset {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 0.75rem 1rem;
+  margin: 0;
+  display: grid;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+legend {
+  font-weight: 600;
+  padding: 0 0.25rem;
+}
+
+input,
+select,
+textarea {
+  font: inherit;
+  font-weight: 400;
+  color: inherit;
+  height: 44px;
+  padding: 0 0.75rem;
+  border: 1px solid #cfc9c9;
+  border-radius: 8px;
+  background: var(--surface);
+  width: 100%;
+  min-width: 0;
+}
+
+textarea {
+  height: auto;
+  min-height: 6rem;
+  padding: 0.6rem 0.75rem;
+  resize: vertical;
+}
+
+input[type='checkbox'],
+input[type='radio'] {
+  width: 1.1rem;
+  height: 1.1rem;
+  margin: 0;
+  accent-color: var(--red);
+  flex: none;
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+  outline: 2px solid var(--red);
+  outline-offset: 1px;
+  border-color: var(--red);
+}
+
+/* ---------- Buttons ---------- */
+
+button {
+  font: inherit;
+  font-weight: 600;
+  min-height: 44px;
+  padding: 0 1.1rem;
+  border-radius: 8px;
+  border: 1px solid var(--red);
+  background: var(--red);
+  color: #fff;
+  cursor: pointer;
+  justify-self: start;
+  white-space: nowrap;
+}
+
+button:hover:not(:disabled) {
+  background: var(--red-dark);
+  border-color: var(--red-dark);
+}
+
+button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.button-secondary {
+  background: var(--surface);
+  color: var(--red);
+}
+
+.button-secondary:hover:not(:disabled) {
+  background: var(--red-tint);
+  color: var(--red-dark);
+}
+
+.button-small {
+  min-height: 36px;
+  padding: 0 0.85rem;
+  font-size: 0.9rem;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  align-items: center;
+}
+
+/* ---------- Text and feedback ---------- */
+
+.hint,
+.muted {
+  color: var(--muted);
+  font-weight: 400;
+  font-size: 0.9rem;
+}
+
+.loading {
+  color: var(--muted);
+  padding: 1rem 0;
+}
+
+.alert {
+  border-radius: 8px;
+  padding: 0.7rem 0.9rem;
+  border: 1px solid;
+  display: grid;
+  gap: 0.4rem;
+}
+
+.alert ul {
+  margin: 0;
+  padding-left: 1.2rem;
+}
+
+.alert button {
+  margin-top: 0.25rem;
+}
+
+.alert-error {
+  background: #fdecea;
+  border-color: #f2b8b5;
+  color: #601410;
+}
+
+.alert-info {
+  background: #eef3fb;
+  border-color: #c3d3ee;
+}
+
+.alert-warning {
+  background: #fff6e0;
+  border-color: #f0d28a;
+}
+
+.alert-success {
+  background: #e8f5ec;
+  border-color: #a9d6b5;
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  height: 26px;
+  padding: 0 0.65rem;
+  border-radius: 999px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  background: #eeeaea;
+  color: #3d3d3d;
+}
+
+.badge-green {
+  background: #e3f3e7;
+  color: var(--green);
+}
+
+.badge-amber {
+  background: #fff1d1;
+  color: var(--amber);
+}
+
+.badge-red {
+  background: #fdecea;
+  color: var(--red-dark);
+}
+
+.capitalize {
+  text-transform: capitalize;
+}
+
+/* ---------- Lists ---------- */
+
+.list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 0.75rem;
+}
+
+.list-item {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1rem;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.list-item-body {
+  display: grid;
+  gap: 0.3rem;
+  flex: 1 1 260px;
+  min-width: 0;
+}
+
+.list-item-side {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+.list-item h3 a {
+  text-decoration: none;
+}
+
+.list-item h3 a:hover {
+  text-decoration: underline;
+}
+
+.empty {
+  color: var(--muted);
+  text-align: center;
+  padding: 1.25rem;
+  border: 1px dashed var(--border);
+  border-radius: var(--radius);
+}
+
+/* ---------- Request details ---------- */
+
+.details {
+  display: grid;
+  grid-template-columns: 9rem minmax(0, 1fr);
+  gap: 0.5rem 1rem;
+  margin: 0;
+}
+
+.details dt {
+  color: var(--muted);
+}
+
+.details dd {
+  margin: 0;
+}
+
+/* ---------- Narrow screens ---------- */
+
+@media (max-width: 720px) {
+  .form-grid.three {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 560px) {
+  .site-header-inner,
+  .page {
+    padding-left: 1rem;
+    padding-right: 1rem;
+  }
+
+  .card {
+    padding: 1.1rem;
+  }
+
+  h1 {
+    font-size: 1.4rem;
+  }
+
+  .form-grid,
+  .form-grid.three {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .span-2 {
+    grid-column: auto;
+  }
+
+  .checkbox-cell {
+    margin-top: 0;
+    min-height: 0;
+  }
+
+  .details {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.1rem;
+  }
+
+  .details dd {
+    margin-bottom: 0.5rem;
+  }
+
+  .list-item-side {
+    justify-content: flex-start;
+  }
+
+  .list-item-side button {
+    width: 100%;
+  }
+}
+
+/* Titles give way before buttons and badges, so those stay on the title's line. */
+.section-header > h1,
+.section-header > h2 {
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+
+.section-header > button,
+.section-header > .badge,
+.section-header > .badge-group {
+  flex: none;
+}
+
+@media (max-width: 560px) {
+  .list-item-side {
+    width: 100%;
+  }
+
+  /* Full-width buttons line up on a phone instead of leaving ragged edges. */
+  .actions > button,
+  form > button[type='submit'] {
+    flex: 1 1 auto;
+    width: 100%;
+    justify-self: stretch;
+  }
+}
