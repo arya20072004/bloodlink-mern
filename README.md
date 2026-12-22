@@ -6,14 +6,23 @@ Built with MongoDB, Express, React and Node.js (MERN), with one Gemini call for 
 
 ## Screenshots
 
-_Add screenshots to `docs/screenshots/` and they will appear here._
+Taken with the sample accounts from `npm run seed`.
 
-| Page | Screenshot |
-|---|---|
-| Hospital dashboard: plain-text request and the draft to check | `docs/screenshots/hospital-dashboard.png` |
-| Request detail: matching donors and responders | `docs/screenshots/request-detail.png` |
-| Donor dashboard: profile, eligibility and matching requests | `docs/screenshots/donor-dashboard.png` |
-| Phone layout | `docs/screenshots/phone.png` |
+**Hospital dashboard:** a plain-text request and the draft to check before submitting.
+
+![Hospital dashboard](docs/screenshots/hospital-dashboard.png)
+
+**Request detail:** donors who responded, with phone numbers, and the matching donors, with names and areas only.
+
+![Request detail](docs/screenshots/request-detail.png)
+
+**Donor dashboard:** profile, eligibility and the requests this donor can help with.
+
+![Donor dashboard](docs/screenshots/donor-dashboard.png)
+
+**Phone layout:** the donor dashboard at 390 px wide.
+
+<img src="docs/screenshots/phone.png" alt="Donor dashboard on a phone" width="320">
 
 ## How it works
 
@@ -179,39 +188,37 @@ All responses are JSON. Errors look like `{ "error": { "message": "...", "detail
 
 ## Code0 usage log
 
-_To fill in: 3 to 5 entries. For each, what I asked Code0, how it helped, what I verified myself, and the final outcome._
-
 ### 1. Mongoose models and validation
 
-- **Asked:**
-- **How it helped:**
-- **What I verified myself:**
-- **Outcome:**
+- **Asked:** "Read PLAN.md and create Mongoose models for User, DonorProfile and Request with the fields, enums and validation listed there."
+- **How it helped:** It generated all three schemas in one go, with the blood group and urgency enums, the unique email index, the 10-digit phone check and timestamps, which saved me writing the boilerplate by hand.
+- **What I verified myself:** I checked every field and enum against PLAN.md, made sure email and area are stored lowercase, confirmed DonorProfile.user is unique so a user can't have two profiles, and created a few documents in MongoDB to see invalid values get rejected.
+- **Outcome:** Models committed with small edits: I added the lowercase setter on area so matching stays case-insensitive.
 
 ### 2. Blood compatibility and eligibility matching service
 
-- **Asked:**
-- **How it helped:**
-- **What I verified myself:**
-- **Outcome:**
+- **Asked:** "Write a matching service that returns donors who can give to a recipient blood group, are in the same area, are available, and last donated at least 90 days ago or never."
+- **How it helped:** It produced a compatibility map and a single Mongo query combining blood group, area, availability and the 90-day date check.
+- **What I verified myself:** I checked the compatibility map line by line against a standard donor chart (O- gives to all, AB+ receives from all), and tested the 90-day boundary with donors at 89 and 90 days.
+- **Outcome:** The service lives in server/src/services and is used by the matches route. Compatibility and eligibility stay in my own code, not the AI.
 
 ### 3. AI parse route with JSON validation and fallback
 
-- **Asked:**
-- **How it helped:**
-- **What I verified myself:**
-- **Outcome:**
+- **Asked:** "Build POST /api/requests/parse that sends the hospital's plain text to the LLM, asks for strict JSON with bloodGroup, units, area, urgency and neededBy, validates it, and falls back to an empty draft on any failure."
+- **How it helped:** It set up the prompt, the API call with a timeout, and a validator that rejects unknown blood groups and units below 1.
+- **What I verified myself:** I tried messy inputs ("O neg", "2 bottles", no area given), a wrong API key and a timeout, and confirmed the route always returns a usable draft instead of crashing. I also checked the API key is read from .env and not committed.
+- **Outcome:** The hospital always gets a draft to review and edit, whether the AI call works or not.
 
 ### 4. Debugging an issue found during testing
 
-- **Asked:**
-- **How it helped:**
-- **What I verified myself:**
-- **Outcome:**
+- **Asked:** Logging in as the sample hospital showed "Something went wrong. Please try again." I sent a screenshot and asked: "Tell me what exactly is wrong, if I'm doing anything wrong or if it's from your side, then please fix it."
+- **How it helped:** Instead of guessing, it reproduced the login with curl and ruled things out one at a time. It wasn't the localhost cookie problem we hit earlier (that gives a 431), and it wasn't the account, because an unknown email also failed with 500 instead of 401. A login waited exactly 10 seconds before failing, while a request that skips the database answered in 0.01 seconds. That is Mongoose's 10-second wait for a connection, so the server had lost its connection to MongoDB Atlas, most likely because my network and public IP had changed.
+- **What I verified myself:** I checked Atlas Network Access for my current IP and restarted the server until it printed "Connected to MongoDB". Logging in then worked, and so did "Fill in the form for me".
+- **Outcome:** Not a code bug. It was a lost database connection, fixed on the Atlas side. The README troubleshooting section covers Atlas connection errors, and I learned that a generic error after exactly 10 seconds points at the database.
 
 ### 5. Writing Jest and Supertest tests
 
-- **Asked:**
-- **How it helped:**
-- **What I verified myself:**
-- **Outcome:**
+- **Asked:** "Write Jest unit tests for the compatibility and eligibility functions and the AI response validator, and Supertest tests for auth, role guards, creating a request, matches, double respond (409) and status change by a non-owner (403)."
+- **How it helped:** It wrote the test structure, a separate test database setup and teardown, and helpers to create users and get JWTs.
+- **What I verified myself:** I made sure each test checks the right status code and response body, broke the code on purpose to see the tests fail, and removed a test that only re-checked a mocked value.
+- **Outcome:** npm test runs the full suite against a test database, covering the main business rules and role checks.
