@@ -49,7 +49,7 @@ export default function RequestForm({ draft, rawText, parsedByAI, onCreated }) {
 
   return (
     <form onSubmit={submit} noValidate>
-      <div className="form-grid">
+      <div className="form-grid three">
         <label>
           Blood group needed
           <select name="bloodGroup" value={form.bloodGroup} onChange={update} required>
@@ -66,27 +66,28 @@ export default function RequestForm({ draft, rawText, parsedByAI, onCreated }) {
           <input name="units" type="number" min="1" step="1" value={form.units} onChange={update} required />
         </label>
         <label>
-          Area
-          <input name="area" placeholder="For example, Kothrud" value={form.area} onChange={update} required />
-          <span className="hint">Donors registered in exactly this area are matched.</span>
-        </label>
-        <label>
           Urgency
           <select name="urgency" value={form.urgency} onChange={update} required>
             <option value="" disabled>
               Choose…
             </option>
             {URGENCY_LEVELS.map((level) => (
-              <option key={level} value={level} className="capitalize">
+              <option key={level} value={level}>
                 {level[0].toUpperCase() + level.slice(1)}
               </option>
             ))}
           </select>
         </label>
+        <label className="span-2">
+          Area
+          <input name="area" placeholder="For example, Kothrud" value={form.area} onChange={update} required />
+          <span className="hint">Donors registered in exactly this area are matched.</span>
+        </label>
         <label>
-          Needed by
+          <span>
+            Needed by <span className="hint">(optional)</span>
+          </span>
           <input name="neededBy" type="datetime-local" value={form.neededBy} onChange={update} />
-          <span className="hint">Optional.</span>
         </label>
       </div>
       <ErrorMessage error={error} />

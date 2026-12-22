@@ -56,20 +56,22 @@ function StatusActions({ request, onChanged }) {
 
 function Responders({ responders }) {
   if (responders.length === 0) {
-    return <p className="muted">No one has responded yet. Matching donors see this request on their dashboard.</p>;
+    return <p className="empty">No one has responded yet. Matching donors see this request on their dashboard.</p>;
   }
   return (
     <ul className="list">
       {responders.map((donor) => (
         <li key={donor.id} className="list-item">
-          <div>
+          <div className="list-item-body">
             <h3>{donor.name}</h3>
             <p className="muted">
               {donor.bloodGroup} · <span className="capitalize">{donor.area}</span> · responded{' '}
               {formatDateTime(donor.respondedAt)}
             </p>
           </div>
-          <a href={`tel:${donor.phone}`}>Call {donor.phone}</a>
+          <div className="list-item-side">
+            <a href={`tel:${donor.phone}`}>Call {donor.phone}</a>
+          </div>
         </li>
       ))}
     </ul>
@@ -80,7 +82,7 @@ function Matches({ matches, responders }) {
   const responded = new Set(responders.map(({ id }) => id));
   if (matches.length === 0) {
     return (
-      <p className="muted">
+      <p className="empty">
         No eligible donors with a compatible blood group are registered in this area right now.
       </p>
     );
@@ -89,17 +91,19 @@ function Matches({ matches, responders }) {
     <ul className="list">
       {matches.map((donor) => (
         <li key={donor.id} className="list-item">
-          <div>
+          <div className="list-item-body">
             <h3>{donor.name}</h3>
             <p className="muted">
               {donor.bloodGroup} · <span className="capitalize">{donor.area}</span>
             </p>
           </div>
-          {responded.has(donor.id) ? (
-            <span className="badge badge-green">Responded</span>
-          ) : (
-            <span className="badge">Not responded yet</span>
-          )}
+          <div className="list-item-side">
+            {responded.has(donor.id) ? (
+              <span className="badge badge-green">Responded</span>
+            ) : (
+              <span className="badge">Not responded yet</span>
+            )}
+          </div>
         </li>
       ))}
     </ul>
@@ -127,16 +131,18 @@ export default function RequestDetail() {
 
   return (
     <>
-      <p>
-        <Link to="/hospital">← Back to your requests</Link>
-      </p>
+      <Link to="/hospital" className="back-link">
+        ← Back to your requests
+      </Link>
       <section className="card">
-        <div className="actions">
+        <div className="section-header">
           <h1>
             {request.units} {request.units === 1 ? 'unit' : 'units'} of {request.bloodGroup}
           </h1>
-          <StatusBadge status={request.status} />
-          <UrgencyBadge urgency={request.urgency} />
+          <div className="badge-group">
+            <StatusBadge status={request.status} />
+            <UrgencyBadge urgency={request.urgency} />
+          </div>
         </div>
         <dl className="details">
           <dt>Area</dt>
@@ -165,9 +171,9 @@ export default function RequestDetail() {
       </section>
 
       <section className="card">
-        <div className="actions">
+        <div className="section-header">
           <h2>Matching donors</h2>
-          <button type="button" className="button-secondary" onClick={reload} disabled={loading}>
+          <button type="button" className="button-secondary button-small" onClick={reload} disabled={loading}>
             {loading ? 'Refreshing…' : 'Refresh'}
           </button>
         </div>

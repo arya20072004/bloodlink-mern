@@ -65,7 +65,7 @@ function NewRequest() {
 
       {review && (
         <>
-          <hr />
+          <hr className="divider" />
           <h2>Check the details</h2>
           {review.message && (
             <Notice tone={review.parsedByAI ? 'info' : 'warning'}>{review.message}</Notice>
@@ -91,12 +91,12 @@ function MyRequests() {
       <h2>Your requests</h2>
       {loading && !data && <Loading />}
       <ErrorMessage error={error} onRetry={reload} />
-      {data?.requests.length === 0 && <p className="muted">You have not made any requests yet.</p>}
+      {data?.requests.length === 0 && <p className="empty">You have not made any requests yet.</p>}
       {data?.requests.length > 0 && (
         <ul className="list">
           {data.requests.map((request) => (
             <li key={request.id} className="list-item">
-              <div>
+              <div className="list-item-body">
                 <h3>
                   <Link to={`/requests/${request.id}`}>
                     {request.units} {request.units === 1 ? 'unit' : 'units'} of {request.bloodGroup} ·{' '}
@@ -105,7 +105,7 @@ function MyRequests() {
                 </h3>
                 <p className="muted">Created {formatDateTime(request.createdAt)}</p>
               </div>
-              <div className="actions">
+              <div className="list-item-side">
                 <UrgencyBadge urgency={request.urgency} />
                 <StatusBadge status={request.status} />
                 <span className="badge">

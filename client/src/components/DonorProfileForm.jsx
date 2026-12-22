@@ -92,11 +92,11 @@ export default function DonorProfileForm({ profile, onSaved }) {
           />
           <span className="hint">Leave empty if you have never donated.</span>
         </label>
+        <label className="checkbox-cell">
+          <input name="available" type="checkbox" checked={form.available} onChange={update} />
+          I am available to donate
+        </label>
       </div>
-      <label className="choice">
-        <input name="available" type="checkbox" checked={form.available} onChange={update} />
-        I am available to donate
-      </label>
       <ErrorMessage error={error} />
       {saved && <Notice tone="success">Profile saved.</Notice>}
       <button type="submit" disabled={saving}>

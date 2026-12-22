@@ -25,7 +25,7 @@ function MatchingRequest({ request, onResponded }) {
 
   return (
     <li className="list-item">
-      <div>
+      <div className="list-item-body">
         <h3>
           {request.units} {request.units === 1 ? 'unit' : 'units'} of {request.bloodGroup} ·{' '}
           <span className="capitalize">{request.area}</span>
@@ -33,21 +33,25 @@ function MatchingRequest({ request, onResponded }) {
         <p className="muted">
           {request.hospitalName || 'A hospital'} · needed by {formatDateTime(request.neededBy)}
         </p>
-        <UrgencyBadge urgency={request.urgency} />
+        <div className="badge-group">
+          <UrgencyBadge urgency={request.urgency} />
+        </div>
         <ErrorMessage error={error} />
       </div>
-      {request.hasResponded ? (
-        <span className="badge badge-green">You offered to donate</span>
-      ) : (
-        <button type="button" onClick={respond} disabled={sending}>
-          {sending ? 'Sending…' : 'I can donate'}
-        </button>
-      )}
+      <div className="list-item-side">
+        {request.hasResponded ? (
+          <span className="badge badge-green">You offered to donate</span>
+        ) : (
+          <button type="button" onClick={respond} disabled={sending}>
+            {sending ? 'Sending…' : 'I can donate'}
+          </button>
+        )}
+      </div>
     </li>
   );
 }
 
-function MatchingRequests({ version }) {
+function MatchingRequests({ version, children }) {
   const { data, error, loading, reload, setData } = useLoad(donors.matchingRequests, [version]);
 
   const markResponded = (updated) =>
@@ -55,12 +59,19 @@ function MatchingRequests({ version }) {
       requests: current.requests.map((request) => (request.id === updated.id ? updated : request)),
     }));
 
-  if (loading && !data) return <Loading label="Finding requests near you…" />;
   return (
-    <>
+    <section className="card">
+      <div className="section-header">
+        <h2>Requests you can help with</h2>
+        <button type="button" className="button-secondary button-small" onClick={reload} disabled={loading}>
+          {loading ? 'Refreshing…' : 'Refresh'}
+        </button>
+      </div>
+      {children}
+      {loading && !data && <Loading label="Finding requests near you…" />}
       <ErrorMessage error={error} onRetry={reload} />
       {data?.requests.length === 0 && (
-        <p className="muted">No open requests match you right now. Check back later.</p>
+        <p className="empty">No open requests match you right now. Check back later.</p>
       )}
       {data?.requests.length > 0 && (
         <ul className="list">
@@ -69,10 +80,7 @@ function MatchingRequests({ version }) {
           ))}
         </ul>
       )}
-      <button type="button" className="button-secondary" onClick={reload} disabled={loading}>
-        {loading ? 'Refreshing…' : 'Refresh'}
-      </button>
-    </>
+    </section>
   );
 }
 
@@ -89,7 +97,7 @@ export default function DonorDashboard() {
   return (
     <>
       <section className="card">
-        <div className="actions">
+        <div className="section-header">
           <h1>Your donor profile</h1>
           {profile && <EligibilityBadge profile={profile} eligibility={eligibility} />}
         </div>
@@ -106,8 +114,7 @@ export default function DonorDashboard() {
       </section>
 
       {profile && (
-        <section className="card">
-          <h2>Requests you can help with</h2>
+        <MatchingRequests version={version}>
           {!eligibility.eligible && (
             <Notice tone="warning">
               {profile.available
@@ -115,8 +122,7 @@ export default function DonorDashboard() {
                 : 'Mark yourself as available to see requests.'}
             </Notice>
           )}
-          <MatchingRequests version={version} />
-        </section>
+        </MatchingRequests>
       )}
     </>
   );
